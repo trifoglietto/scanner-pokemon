@@ -1,0 +1,4 @@
+SCANNER CARTE POKEMON v4 (utenti + accesso)
+Prova locale: doppio clic su "Avvia webapp v4 (Windows).bat" (porta 8082).
+Per metterla online gratis (GitHub Pages + Supabase) leggi DEPLOY.md.
+Accesso iniziale: utente admin, password admin (viene chiesto subito di cambiarla).

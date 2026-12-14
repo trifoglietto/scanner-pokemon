@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scanner carte Pokémon (TEST)</title>
+<meta name="theme-color" content="#14213d">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#0d1424);--card:light-dark(#fff,#18223a);--ink:light-dark(#0d1424,#eef2fb);--mute:light-dark(#5b6478,#9aa6c0);--line:light-dark(#dde2ee,#2a3655);--navy:#14213d;--sun:#ffcb05;--red:#e63946;--ok:#1f9d55}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--navy);color:#fff;position:sticky;top:0;z-index:5}
+header .wrap{display:flex;align-items:center;gap:12px;padding-block:10px;flex-wrap:wrap}
+header h1{font-size:22px;font-weight:800;margin:0;flex:1;line-height:1.1;display:flex;align-items:center;gap:10px}
+.dot{width:26px;height:26px;border-radius:50%;background:var(--sun);border:4px solid #fff;flex:none}
+header select{background:#22325a;border:0;border-radius:10px;padding:8px 10px;color:#fff;min-height:44px}
+nav{display:flex;gap:6px;width:100%}
+nav button{flex:1;min-height:44px;border:0;border-radius:12px 12px 0 0;background:transparent;color:#c9d3ea;font-weight:600}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+</style>
+<header>
+  <div class="wrap">
+    <h1><span class="dot"></span>Scanner carte</h1>
+    <label class="hidden" for="lang">Lingua carte</label>
+    <select id="lang" title="Lingua delle carte">
+      <option value="it">Carte in italiano</option>
+      <option value="en">Carte in inglese</option>
+      <option value="fr">Francese</option>
+      <option value="de">Tedesco</option>
+      <option value="es">Spagnolo</option>
+    </select>
+    <button id="me" class="hidden" aria-haspopup="true" aria-expanded="false"><span id="me-n"></span> <small id="me-r"></small> ▾</button>
+    <div id="menu" class="hidden" role="menu">
+      <button id="m-pw" role="menuitem">Cambia password</button>
+      <button id="m-codes" role="menuitem">Nuovi codici di recupero</button>
+      <button id="m-out" role="menuitem">Esci</button>
+    </div>
+    <nav role="tablist">
+      <button role="tab" id="t-scan" aria-selected="true">Scansiona</button>
+      <button role="tab" id="t-coll" aria-selected="false">Collezione <span id="badge"></span></button>
+      <button role="tab" id="t-users" aria-selected="false" class="hidden">Utenti</button>
+    </nav>
+  </div>
+</header>
+
+<style>
+main{padding-block:18px 60px}
+.shot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:180px;border-radius:20px;background:var(--navy);color:#fff;text-align:center;padding:24px;cursor:pointer;position:relative;overflow:hidden}
+.shot b{font-size:24px;font-weight:800}
+.shot small{color:#c9d3ea;max-width:34ch}
+.shot .lens{width:64px;height:64px;border-radius:50%;background:var(--sun);display:grid;place-items:center}
+.shot input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.row{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
+@media(max-width:560px){.row{grid-template-columns:minmax(0,110px) minmax(0,1fr)}}
+.prev{width:100%;border-radius:12px;background:var(--card);aspect-ratio:63/88;object-fit:cover;border:1px solid var(--line)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.status{font-weight:600;margin:0 0 10px}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-bottom:12px}
+.bar i{display:block;height:100%;width:0;background:var(--sun);transition:width .2s}
+.fields{display:grid;grid-template-columns:minmax(0,1fr) 80px 80px;gap:8px}
+.fields label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:2px}
+.fields input{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg)}
+.btn{min-height:44px;border:0;border-radius:12px;padding:10px 18px;font-weight:800;background:var(--sun);color:#14213d}
+.btn.alt{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:600}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+h2{font-size:20px;margin:24px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.c{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px;text-align:left;display:flex;flex-direction:column;gap:4px}
+.c[aria-pressed=true]{border-color:var(--sun);box-shadow:0 0 0 3px var(--sun)}
+.c img,.c .noimg{width:100%;aspect-ratio:63/88;object-fit:contain;border-radius:8px;background:var(--bg)}
+.noimg{display:grid;place-items:center;color:var(--mute);font-size:13px}
+.c b{font-size:15px;line-height:1.2}
+.c span{font-size:13px;color:var(--mute);line-height:1.25}
+.empty{color:var(--mute);padding:16px 0}
+.banner{background:var(--sun);color:#14213d;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-weight:600}
+</style>
+<main class="wrap">
+<section id="v-scan">
+  <p class="banner hidden" id="banner" role="status"></p>
+  <label class="shot">
+    <span class="lens"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#14213d" stroke-width="2.2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+    <b>Apri la fotocamera</b>
+    <small>Si apre la fotocamera con la guida per inquadrarla bene.</small>
+    <input id="file" type="file" accept="image/*" capture="environment">
+  </label>
+  <p style="margin:-4px 0 12px;font-size:14px"><label style="color:var(--mute);text-decoration:underline;cursor:pointer">…oppure scegli una foto dalla galleria<input id="gallery" type="file" accept="image/*" style="display:none"></label></p>
+
+  <div class="row">
+    <img id="prev" class="prev hidden" alt="Foto della carta">
+    <div class="panel" style="grid-column:auto / -1">
+      <p class="status" id="status">Scatta una foto, oppure scrivi nome e numero qui sotto.</p>
+      <div class="bar hidden" id="bar"><i></i></div>
+      <div id="results-box" class="hidden">
+        <h2 id="res-title">Quale di queste è la tua?</h2>
+        <div class="grid" id="results"></div>
+        <div class="actions"><button class="btn alt hidden" id="deep">Non è tra queste? Rileggi con più cura</button></div>
+      </div>
+      <form class="fields" id="form">
+        <label>Nome<input id="f-name" autocomplete="off" placeholder="Pikachu"></label>
+        <label>Numero<input id="f-num" autocomplete="off" inputmode="text" placeholder="25"></label>
+        <label>Su totale<input id="f-tot" autocomplete="off" inputmode="numeric" placeholder="165"></label>
+        <label style="grid-column:1/-1">Set (facoltativo, per aggiunta manuale)<input id="f-set" autocomplete="off" placeholder="es. 30C Celebrazioni"></label>
+      </form>
+      <div class="actions"><button class="btn" id="go">Cerca carta</button><button class="btn alt" id="reset">Nuova scansione</button></div>
+    </div>
+  </div>
+
+  <div class="actions"><button class="btn alt hidden" id="manual">Non è nella lista? Aggiungila a mano</button></div>
+</section>
+
+<style>
+.meta{display:flex;align-items:center;gap:10px;border-radius:12px;padding:8px 12px;margin:0 0 12px;font-weight:700;font-size:15px;line-height:1.2;border:2px solid var(--line);background:var(--bg)}
+.meta .ic{font-size:24px;line-height:1;flex:none}
+.meta small{display:block;font-weight:500;font-size:12px;color:var(--mute);margin-top:2px}
+.meta .bar{height:6px;border-radius:3px;background:var(--line);margin-top:5px;overflow:hidden}
+.meta .bar i{display:block;height:100%;background:currentColor;border-radius:3px}
+.meta.staple{background:#fff3bf;border-color:#f2b705;color:#7a5600}
+.meta.played{background:#d3f9d8;border-color:#2f9e44;color:#1b6b2e}
+.meta.niche{background:#dbe4ff;border-color:#5c7cfa;color:#2b3f9e}
+.meta.none{background:var(--bg);color:var(--mute)}
+.meta.rotated{background:#ffe3e3;border-color:#e03131;color:#a61e1e}
+.meta.wait{color:var(--mute);font-weight:500}
+@media (prefers-color-scheme:dark){.meta.staple{background:#4a3a00;color:#ffd84d}.meta.played{background:#12361c;color:#69db7c}.meta.niche{background:#1c2a5c;color:#91a7ff}.meta.rotated{background:#4a1515;color:#ff8787}}
+.pill{position:absolute;top:6px;left:6px;border-radius:12px;padding:1px 7px;font-size:12px;font-weight:800;border:2px solid;background:#fff;line-height:1.3}
+.pill.staple{border-color:#f2b705;color:#7a5600;background:#fff3bf}.pill.played{border-color:#2f9e44;color:#1b6b2e;background:#d3f9d8}.pill.niche{border-color:#5c7cfa;color:#2b3f9e;background:#dbe4ff}.pill.rotated{border-color:#e03131;color:#a61e1e;background:#ffe3e3}
+.c{position:relative}
+.pill.best{left:auto;right:6px;border-color:#14213d;background:#14213d;color:#fff}
+.c.first{border-color:var(--sun)}
+.metabox{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;font-size:14px;color:var(--mute)}
+.metabox b{color:var(--ink)}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:14px;min-height:44px}
+</style>
+<style>
+.sheet{position:fixed;inset:auto 0 0 0;z-index:10;background:var(--card);border-top:4px solid var(--sun);border-radius:20px 20px 0 0;box-shadow:0 -10px 40px #0005;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+.sheet .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:minmax(0,120px) minmax(0,1fr);gap:14px}
+.sheet img{width:100%;border-radius:10px}
+.photo{margin-top:8px;font-size:12px;color:var(--mute)}
+.sheet .photo img{width:70%;margin-top:2px}
+.sheet h3{margin:0;font-size:20px;line-height:1.15}
+.sheet p{margin:2px 0 10px;color:var(--mute);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chips button{min-height:40px;border:1px solid var(--line);background:var(--bg);border-radius:20px;padding:6px 12px;font-size:14px}
+.chips button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.step{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.step button{width:48px;height:48px;border:0;background:var(--bg);font-size:22px;font-weight:800}
+.step input{width:64px;height:48px;border:0;text-align:center;font-size:18px;font-weight:800;background:var(--card)}
+.sheet .actions{grid-column:1/-1}
+.scrim{position:fixed;inset:0;background:#0008;z-index:9}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ok);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;z-index:20;max-width:90vw}
+.toast.err{background:var(--red)}
+</style>
+<style>
+header #me{background:#22325a;border:0;border-radius:10px;padding:8px 12px;color:#fff;min-height:44px;font-weight:600}
+header #me small{background:var(--sun);color:#14213d;border-radius:6px;padding:0 6px;font-weight:800;margin-left:4px}
+#menu{position:absolute;right:12px;top:58px;z-index:9;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0006;display:flex;flex-direction:column;min-width:220px;overflow:hidden}
+#menu button{background:none;border:0;color:inherit;text-align:left;padding:14px 16px;min-height:44px;font-size:16px}
+#menu button:hover{background:var(--bg)}
+.demo{background:var(--red);color:#fff;text-align:center;font-size:13px;padding:6px 12px;font-weight:600}
+#auth{position:fixed;inset:0;z-index:50;background:var(--navy);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+#auth .box{background:var(--card);color:var(--ink);border-radius:20px;padding:24px;width:min(420px,100%);border-top:6px solid var(--sun)}
+#auth h2{margin:0 0 4px;font-size:24px}
+#auth p{color:var(--mute);margin:0 0 14px;font-size:14px}
+#auth label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
+#auth input{width:100%;box-sizing:border-box;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);color:var(--ink);font-size:16px}
+#auth .btn{width:100%;margin-top:16px}
+#auth .lnk{background:none;border:0;color:var(--mute);text-decoration:underline;margin-top:10px;width:100%;min-height:44px}
+#auth .err{color:var(--red);font-weight:600;min-height:22px;margin-top:8px;font-size:14px}
+#auth .codes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0;font:600 18px ui-monospace,monospace;letter-spacing:1px}
+#auth .codes span{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center}
+.ulist{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.u{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.u b{flex:1;min-width:120px}
+.u select,.u button{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+.u .del{color:var(--red);font-weight:600}
+.newu{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.newu input,.newu select{flex:1;min-width:130px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink);font-size:16px}
+.c .ed{margin-top:4px;min-height:36px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font-weight:600;font-size:14px}
+</style>
+<div id="auth" class="hidden" role="dialog" aria-modal="true"><div class="box" id="auth-box"></div></div>
+<div class="scrim hidden" id="scrim"></div>
+<div class="sheet hidden" id="esheet" role="dialog" aria-modal="true" aria-labelledby="e-name">
+  <div class="in">
+    <div id="e-img"></div>
+    <div>
+      <h3 id="e-name"></h3><p id="e-set"></p>
+      <div class="chips" id="e-variants"></div>
+      <div class="step"><button id="e-minus" aria-label="Meno">−</button><input id="e-qty" type="number" min="1" max="9999" value="1" aria-label="Quantità"><button id="e-plus" aria-label="Più">+</button></div>
+      <p id="e-note" style="margin-top:8px"></p>
+    </div>
+    <div class="actions"><button class="btn" id="e-save">Salva modifiche</button><button class="btn alt" id="e-cancel">Annulla</button><button class="btn alt" id="e-del" style="color:var(--red);margin-left:auto">Elimina carta</button></div>
+  </div>
+</div>
+<div class="sheet hidden" id="sheet" role="dialog" aria-modal="true" aria-labelledby="s-name">
+  <div class="in">
+    <div><div id="s-img"></div><div id="s-photo" class="photo"></div></div>
+    <div>
+      <h3 id="s-name"></h3>
+      <p id="s-set"></p>
+      <div id="s-meta"></div>
+      <div class="chips" id="variants"></div>
+      <div class="step">
+        <button id="minus" aria-label="Meno">−</button>
+        <input id="qty" type="number" min="1" max="9999" value="1" aria-label="Quantità">
+        <button id="plus" aria-label="Più">+</button>
+      </div>
+      <p id="owned" style="margin-top:8px"></p>
+    </div>
+    <div class="actions"><button class="btn" id="add">Aggiungi alla collezione</button><button class="btn alt" id="cancel">Annulla</button></div>
+  </div>
+</div>
+
+<style>
+.top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.top input{flex:1;min-width:180px;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card);font-size:16px}
+.stats{display:flex;gap:24px;margin-bottom:16px;flex-wrap:wrap}
+.stats div{font-size:13px;color:var(--mute)}
+.stats b{display:block;font-size:34px;line-height:1;color:var(--ink);font-weight:800}
+.c .q{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
+.c .q button{width:40px;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:20px;font-weight:800}
+.c .q output{font-weight:800;font-size:18px}
+.tag{display:inline-block;background:var(--sun);color:#14213d;border-radius:6px;padding:0 6px;font-size:12px;font-weight:600;width:max-content}
+.qr{margin-top:28px;display:flex;gap:16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;flex-wrap:wrap}
+.qr #qrbox{background:#fff;padding:8px;border-radius:8px}
+.qr code{font-size:16px;font-weight:600;overflow-wrap:anywhere}
+</style>
+<section id="v-users" class="hidden">
+  <h2 style="margin:0 0 4px">Utenti</h2>
+  <p style="color:var(--mute);margin:0 0 8px">Solo gli admin vedono questa pagina. Ogni utente ha la sua collezione, gli altri non la vedono.</p>
+  <div class="panel"><b>Nuovo utente</b>
+    <form class="newu" id="nu-form" autocomplete="off">
+      <input id="nu-n" placeholder="nome utente" aria-label="Nome utente" autocapitalize="none" required>
+      <input id="nu-p" type="text" placeholder="password provvisoria (min. 6)" aria-label="Password provvisoria" required>
+      <select id="nu-r" aria-label="Ruolo"><option value="user">Utente</option><option value="admin">Admin</option></select>
+      <button class="btn" type="submit">Crea</button>
+    </form>
+    <p style="font-size:13px;color:var(--mute);margin:8px 0 0">Al primo accesso l'utente dovrà scegliere una nuova password e riceverà i suoi codici di recupero.</p>
+  </div>
+  <div class="ulist" id="ulist"></div>
+</section>
+<section id="v-coll" class="hidden">
+  <div class="stats"><div><b id="st-u">0</b>carte diverse</div><div><b id="st-t">0</b>copie totali</div><div><b id="st-s">0</b>set</div></div>
+  <div class="top">
+    <input id="filter" type="search" placeholder="Cerca nella collezione (nome o set)" aria-label="Cerca nella collezione">
+    <label class="chk"><input type="checkbox" id="only-played"> Solo carte giocate</label>
+    <button class="btn alt" id="csv">Esporta CSV</button>
+  </div>
+  <div class="grid" id="coll"></div>
+  <p class="empty hidden" id="coll-empty">Ancora nessuna carta. Vai su Scansiona e fotografa la prima.</p>
+  <div class="metabox" id="metabox">Carte giocate: controllo…</div>
+</div>
+</section>
+</main>
+
+<style>
+.cam{position:fixed;inset:0;z-index:30;background:#000;display:flex;flex-direction:column;color:#fff}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam .mask{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.cam .frame{width:min(74vw,calc(56vh*63/88));aspect-ratio:63/88;border:3px solid var(--sun);border-radius:14px;box-shadow:0 0 0 100vmax #0009;position:relative}
+.cam .frame i{position:absolute;left:6%;bottom:3%;width:38%;height:7%;border:2px dashed #ffffffaa;border-radius:6px}
+.cam .frame u{position:absolute;left:6%;bottom:11%;font-size:11px;text-decoration:none;color:#fff;opacity:.85}
+.cam .tips{position:relative;z-index:2;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:linear-gradient(#000d,#0000);font-size:14px;line-height:1.35}
+.cam .tips b{font-size:16px;display:block;margin-bottom:2px}
+.cam .tips ol{margin:4px 0 0;padding-left:20px}
+.cam .bot{position:relative;z-index:2;margin-top:auto;display:flex;align-items:center;justify-content:space-around;padding:12px 14px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(#0000,#000d)}
+.cam .shutter{width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:var(--sun);box-shadow:0 0 0 3px #0006}
+.cam .shutter:active{transform:scale(.94)}
+.cam .side{min-width:64px;min-height:48px;border:0;border-radius:12px;background:#ffffff26;color:#fff;font-weight:600;font-size:14px;padding:8px 12px}
+.cam .hint{position:absolute;z-index:2;left:0;right:0;bottom:130px;text-align:center;font-size:13px;opacity:.9;pointer-events:none}
+</style>
+<div class="cam hidden" id="cam" role="dialog" aria-modal="true" aria-label="Fotocamera">
+  <video id="cam-v" playsinline muted autoplay></video>
+  <div class="mask"><div class="frame"><u>numero qui</u><i></i></div></div>
+  <div class="tips"><b>Come inquadrare la carta</b>
+    <ol><li>Appoggiala su un tavolo o fondo uniforme, <b style="display:inline;font-size:inherit">dritta</b>.</li>
+    <li>Falla stare <b style="display:inline;font-size:inherit">tutta nella cornice gialla</b>, il più grande possibile.</li>
+    <li>Luce davanti, senza riflessi: inclina un po' se la carta è olografica.</li>
+    <li>Il numero in basso a sinistra (es. 039/217) deve essere nitido: tieni fermo e scatta.</li></ol></div>
+  <div class="hint" id="cam-hint"></div>
+  <div class="bot"><button class="side" id="cam-x">Chiudi</button><button class="shutter" id="cam-go" aria-label="Scatta"></button><button class="side" id="cam-t" style="visibility:hidden">Luce</button></div>
+</div>
+<div class="toast hidden" id="toast"></div>
+
+<script src="config.js"></script>
+<script src="backend.js"></script>
+<script src="engine.js"></script>
+<script>if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const VARIANTS = ['Normale','Reverse Holo','Holo','Prima edizione','Promo'];
+let coll = [], picked = null, variant = 'Normale', worker = null;
+
+/* ---------- lingua ricordata ---------- */
+try { const l = localStorage.getItem('lang'); if (l) $('lang').value = l; } catch(e){}
+$('lang').addEventListener('change', () => { try { localStorage.setItem('lang', $('lang').value); } catch(e){} polls = 0; watchStatus(); });
+
+/* ---------- tab ---------- */
+function tab(name){
+  $('v-scan').classList.toggle('hidden', name!=='scan');
+  $('v-coll').classList.toggle('hidden', name!=='coll');
+  $('v-users').classList.toggle('hidden', name!=='users');
+  $('t-users').setAttribute('aria-selected', name==='users');
+  if (name==='users') renderUsers();
+  $('t-scan').setAttribute('aria-selected', name==='scan');
+  $('t-coll').setAttribute('aria-selected', name==='coll');
+  if (name==='coll') renderColl();
+}
+$('t-scan').onclick = () => tab('scan');
+$('t-coll').onclick = () => tab('coll');
+$('t-users').onclick = () => tab('users');
+
+/* ---------- toast ---------- */
+let tt;
+function toast(msg, err){
+  const t = $('toast'); t.textContent = msg; t.classList.toggle('err', !!err); t.classList.remove('hidden');
+  clearTimeout(tt); tt = setTimeout(()=>t.classList.add('hidden'), 2800);
+}
+
+/* ---------- API ---------- */
+const api = (path, body) => window.localApi(path, body);
+
+/* ---------- stato server e lettore ---------- */
+const CDN = 'https://cdn.jsdelivr.net/npm/';
+let vendorOK = false, warm = false, polls = 0, statusTimer = null, thumb = null, pending = null, pollT = null;
+let ocrBase = 0, ocrSpan = 1, ocrLabel = 'Leggo la carta…';
+
+function setStatus(msg, pct){
+  $('status').textContent = msg;
+  $('bar').classList.toggle('hidden', pct == null);
+  if (pct != null) $('bar').firstElementChild.style.width = Math.round(pct*100) + '%';
+}
+function banner(msg){ $('banner').textContent = msg || ''; $('banner').classList.toggle('hidden', !msg); }
+
+async function watchStatus(){
+  clearTimeout(statusTimer);
+  let again = true;
+  try{
+    const s = await api('/api/status?lang=' + $('lang').value);
+    vendorOK = s.vendor;
+    const st = s.index.state, msgs = [];
+    if (!s.vendor) msgs.push(/^Errore/.test(s.vendorMsg) ? 'Lettore locale non scaricato: uso internet (più lento la prima volta).' : 'Sto scaricando il lettore di testo (solo la prima volta)…');
+    if (st === 'loading' || st === 'idle') msgs.push('Sto scaricando il database delle carte (solo la prima volta, circa un minuto)…');
+    if (st === 'error') msgs.push('Database carte non raggiungibile: controlla la connessione e ricarica la pagina.');
+    banner(msgs.join(' '));
+    if ((s.vendor || polls > 30) && !warm){ warm = true; getWorker().catch(()=>{}); }
+    if (s.vendor && (st === 'ready' || st === 'error')) again = false;
+  } catch(e){}
+  if (++polls > 150) again = false;
+  if (again) statusTimer = setTimeout(watchStatus, 2500);
+}
+
+function loadScript(src){
+  return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
+}
+let workerP = null;
+function getWorker(){
+  if (!workerP) workerP = (async () => {
+    const o = new URL('.', document.baseURI).href.replace(/\/$/, '');
+    const logger = m => { if (m.status === 'recognizing text') setStatus(ocrLabel, ocrBase + m.progress*ocrSpan); };
+    let last;
+    for (const local of vendorOK ? [true, false] : [false]){
+      try{
+        await loadScript(local ? './vendor/tesseract.min.js' : CDN + 'tesseract.js@5.1.1/dist/tesseract.min.js');
+        const opts = local
+          ? {workerPath: o + '/vendor/worker.min.js', corePath: o + '/vendor/core', langPath: o + '/vendor/lang', logger}
+          : {langPath: CDN + '@tesseract.js-data/eng@1.0.0/4.0.0_best_int', logger};
+        const w = await Tesseract.createWorker('eng', 1, opts);
+        await w.setParameters({tessedit_pageseg_mode: '11'});
+        return w;
+      } catch(e){ last = e; }
+    }
+    throw last;
+  })().catch(e => { workerP = null; throw e; });
+  return workerP;
+}
+
+/* ---------- immagine e lettura ---------- */
+/* ==PIPE-START== */
+async function bitmapOf(file){
+  try { return await createImageBitmap(file, {imageOrientation: 'from-image'}); } catch(e){}
+  try { return await createImageBitmap(file); } catch(e){}
+  const img = new Image(); img.src = URL.createObjectURL(file); await img.decode(); return img;
+}
+const dim = s => [s.width || s.naturalWidth, s.height || s.naturalHeight];
+function grayOf(c){
+  const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, o = new Uint8Array(c.width * c.height);
+  for (let i = 0, j = 0; i < d.length; i += 4, j++) o[j] = (d[i]*77 + d[i+1]*150 + d[i+2]*29) >> 8;
+  return o;
+}
+function paintGray(c, g){
+  const ctx = c.getContext('2d'), im = ctx.createImageData(c.width, c.height), d = im.data;
+  for (let i = 0, j = 0; i < d.length; i += 4, j++){ d[i] = d[i+1] = d[i+2] = g[j]; d[i+3] = 255; }
+  ctx.putImageData(im, 0, 0);
+}
+function enhance(c){                       // stira il contrasto
+  const g = grayOf(c), h = new Uint32Array(256), n = g.length;
+  for (let i = 0; i < n; i++) h[g[i]]++;
+  let lo = 0, hi = 255;
+  for (let v = 0, s = 0; v < 256; v++){ s += h[v]; if (s > n*0.02){ lo = v; break; } }
+  for (let v = 255, s = 0; v >= 0; v--){ s += h[v]; if (s > n*0.02){ hi = v; break; } }
+  const k = 255 / Math.max(1, hi - lo);
+  for (let i = 0; i < n; i++) g[i] = Math.max(0, Math.min(255, (g[i] - lo) * k));
+  paintGray(c, g);
+}
+function binarize(c, win, t){              // soglia adattiva: legge anche il testo scuro su sfondo colorato
+  const w = c.width, h = c.height, g = grayOf(c), I = new Float64Array((w + 1) * (h + 1));
+  for (let y = 0; y < h; y++){ let s = 0; for (let x = 0; x < w; x++){ s += g[y*w + x]; I[(y+1)*(w+1) + x + 1] = I[y*(w+1) + x + 1] + s; } }
+  const r = win >> 1, out = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++){
+    const y0 = Math.max(0, y - r), y1 = Math.min(h - 1, y + r);
+    for (let x = 0; x < w; x++){
+      const x0 = Math.max(0, x - r), x1 = Math.min(w - 1, x + r), n = (x1 - x0 + 1) * (y1 - y0 + 1);
+      const sum = I[(y1+1)*(w+1) + x1 + 1] - I[y0*(w+1) + x1 + 1] - I[(y1+1)*(w+1) + x0] + I[y0*(w+1) + x0];
+      out[y*w + x] = g[y*w + x] * n < sum * (1 - t) ? 0 : 255;
+    }
+  }
+  paintGray(c, out);
+  return c;
+}
+function detectCard(src){                  // trova la carta nella foto (zona piena di dettagli)
+  const [W, H] = dim(src), sc = 360 / Math.max(W, H), sw = Math.round(W*sc), sh = Math.round(H*sc);
+  const c = document.createElement('canvas'); c.width = sw; c.height = sh;
+  c.getContext('2d').drawImage(src, 0, 0, sw, sh);
+  const g = grayOf(c), mag = new Uint8Array(sw * sh);
+  for (let y = 1; y < sh - 1; y++) for (let x = 1; x < sw - 1; x++){
+    const i = y*sw + x;
+    const gx = -g[i-sw-1] - 2*g[i-1] - g[i+sw-1] + g[i-sw+1] + 2*g[i+1] + g[i+sw+1];
+    const gy = -g[i-sw-1] - 2*g[i-sw] - g[i-sw+1] + g[i+sw-1] + 2*g[i+sw] + g[i+sw+1];
+    mag[i] = Math.min(255, (Math.abs(gx) + Math.abs(gy)) >> 2);
+  }
+  const B = 6, bw = Math.floor(sw / B), bh = Math.floor(sh / B), dense = new Uint8Array(bw * bh);
+  for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++){
+    let n = 0; for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) if (mag[(by*B + y)*sw + bx*B + x] > 28) n++;
+    dense[by*bw + bx] = n / (B*B) > 0.10 ? 1 : 0;
+  }
+  const d2 = new Uint8Array(bw * bh);
+  for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) if (dense[y*bw + x])
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){
+      const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < bh && xx >= 0 && xx < bw) d2[yy*bw + xx] = 1;
+    }
+  const seen = new Uint8Array(bw * bh); let best = null;
+  for (let s0 = 0; s0 < bw * bh; s0++){
+    if (!d2[s0] || seen[s0]) continue;
+    const st = [s0]; seen[s0] = 1; let cnt = 0, x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+    while (st.length){
+      const p = st.pop(), px = p % bw, py = (p / bw) | 0;
+      if (dense[p]) cnt++;
+      x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
+      for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+        const xx = px + dx, yy = py + dy;
+        if (xx >= 0 && xx < bw && yy >= 0 && yy < bh){ const q = yy*bw + xx; if (d2[q] && !seen[q]){ seen[q] = 1; st.push(q); } }
+      }
+    }
+    if (!best || cnt > best.cnt) best = {cnt, x0, y0, x1, y1};
+  }
+  if (!best) return null;
+  const x = Math.max(0, Math.round(best.x0*B/sc) - 10), y = Math.max(0, Math.round(best.y0*B/sc) - 10);
+  const box = {x, y, w: Math.min(W - x, Math.round((best.x1 - best.x0 + 1)*B/sc) + 20), h: Math.min(H - y, Math.round((best.y1 - best.y0 + 1)*B/sc) + 20)};
+  return box.w * box.h < 0.12 * W * H ? null : box;
+}
+function cardCanvas(src, box, rot, maxSide){   // ritaglia e raddrizza la carta (rot in gradi, senso orario)
+  const sc = Math.min(1, maxSide / Math.max(box.w, box.h)), w = Math.round(box.w*sc), h = Math.round(box.h*sc), swap = rot === 90 || rot === 270;
+  const c = document.createElement('canvas'); c.width = swap ? h : w; c.height = swap ? w : h;
+  const g = c.getContext('2d'); g.translate(c.width/2, c.height/2); g.rotate(rot * Math.PI / 180);
+  g.drawImage(src, box.x, box.y, box.w, box.h, -w/2, -h/2, w, h);
+  return c;
+}
+function strip(card, y0, y1, x0, x1, width, mode){   // fascia della carta, ingrandita; mode = null | [finestra, soglia]
+  const sw = Math.round(card.width*(x1 - x0)), sh = Math.round(card.height*(y1 - y0)), k = width / sw;
+  const c = document.createElement('canvas'); c.width = width; c.height = Math.max(8, Math.round(sh*k));
+  c.getContext('2d').drawImage(card, Math.round(card.width*x0), Math.round(card.height*y0), sw, sh, 0, 0, c.width, c.height);
+  if (mode) binarize(c, mode[0], mode[1]); else enhance(c);
+  return c;
+}
+function findNums(text){                   // "039/217" -> ["039/217"], con ripetizioni (ogni lettura è un voto)
+  const t = text.replace(/(\d)[Oo]/g, '$10').replace(/[Oo](\d)/g, '0$1'), out = [];
+  for (const m of t.matchAll(/(\d{1,3})\s*[\/|\\]\s*(\d{2,3})(?!\d)/g)){
+    const tot = m[2].replace(/^0+/, ''); if (tot) out.push(m[1] + '/' + tot);
+  }
+  return out;
+}
+const WL = '0123456789/ABCDEFGHIJKLMNOPQRSTUVWXYZ.';
+async function pass(c, label, base, span, psm, wl){
+  const w = await getWorker();
+  ocrLabel = label; ocrBase = base; ocrSpan = span;
+  await w.setParameters({tessedit_pageseg_mode: psm || '11', tessedit_char_whitelist: wl || ''});
+  return (await w.recognize(c)).data;
+}
+async function pickRotation(src, box){
+  const rots = box.w > box.h ? [270, 90] : [0, 180];
+  let best = rots[0], bs = -1;
+  for (let k = 0; k < rots.length; k++){
+    const c = cardCanvas(src, box, rots[k], 520); enhance(c);
+    const d = await pass(c, 'Controllo come è girata la carta…', 0.12 + k*0.06, 0.06, '11');
+    const words = (d.text.match(/[A-Za-z]{4,}/g) || []).length, s = d.confidence * Math.min(words, 12);
+    if (s > bs){ bs = s; best = rots[k]; }
+    if (d.confidence >= 55 && words >= 6) break;
+  }
+  return best;
+}
+async function readHeader(card, base, filtered){     // nome: fascia in alto (normale o con filtro)
+  const d = await pass(strip(card, 0, 0.18, 0, 1, 1000, filtered ? [61, 0.12] : null), 'Leggo il nome…', base, 0.1, '11');
+  return d.text;
+}
+async function readNumbers(card, side, base, confirm, fast){   // numero: angolo in basso, letture con filtri diversi, stop quando due coincidono
+  const [x0, x1] = fast ? (side === 'L' ? [0, 0.5] : [0.5, 1]) : (side === 'L' ? [0, 0.6] : [0.4, 1]), nums = [], votes = {};
+  let text = '';
+  const variants = [[41, 0.10], [61, 0.15], [51, 0.12], [81, 0.20], [71, 0.18]];
+  for (let k = 0; k < variants.length; k++){
+    const d = await pass(strip(card, fast ? 0.88 : 0.80, 1, x0, x1, fast ? 800 : 1100, variants[k]), 'Leggo il numero della carta…', base + k*0.06, 0.06, '11', fast ? WL : '');
+    text += '\n' + d.text;
+    for (const n of findNums(d.text)){ nums.push(n); const key = n.replace(/^0+/, ''); votes[key] = (votes[key] || 0) + 1; }
+    if (confirm && findNums(d.text).some(confirm)) break;      // lettura confermata dal nome letto sopra
+    if (k >= 1 && Object.values(votes).some(v => v >= 2)) break;
+  }
+  return {nums, text};
+}
+/* ==PIPE-END== */
+function thumbOf(card){
+  const c = document.createElement('canvas'), k = 220 / card.width;
+  c.width = 220; c.height = Math.round(card.height * k);
+  c.getContext('2d').drawImage(card, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.6);
+}
+const wordsOf = t => [...new Set(t.match(/[A-Za-zÀ-ÿ]{3,20}/g) || [])].slice(0, 150);
+const codesOf = t => [...new Set((t.match(/\b[A-Za-z0-9.]{2,8}\b/g) || []).map(x => x.toLowerCase()).filter(x => /\d/.test(x) && /[a-z]/.test(x)))].slice(0, 30);
+let scanId = 0, lastState = null, bestHint = false;
+async function scan(file, pre){
+  const my = ++scanId, live = () => my === scanId;
+  const img = $('prev'); img.src = URL.createObjectURL(file); img.classList.remove('hidden');
+  $('results-box').classList.add('hidden'); $('manual').classList.add('hidden');
+  try{
+    const bmp = await bitmapOf(file);
+    setStatus('Preparo il lettore di testo…', 0.05);
+    await getWorker(); if (!live()) return;
+    setStatus('Cerco la carta nella foto…', 0.1);
+    const [W, H] = dim(bmp);
+    const box = detectCard(bmp) || {x: 0, y: 0, w: W, h: H};
+    // 1) lettura veloce (nome + numero)  2) se ci sono candidati si mostra subito, anche se non e' sicura
+    // 3) solo se non trova praticamente nulla: letture extra e, per ultimo, carta girata di 180°
+    const base = async (rot, pre) => {
+      const card = cardCanvas(bmp, box, rot, 2400);
+      thumb = thumbOf(card);
+      let nums, text = '';
+      if (pre){ nums = [pre, pre]; }
+      else { const foot = await readNumbers(card, 'L', 0.2, null, false); if (!live()) return null; nums = foot.nums; text = foot.text; }
+      let payload = {name: '', num: '', tot: '', nums, words: wordsOf(text), codes: codesOf(text)};
+      let r = await runIdentify(payload); if (!live()) return null;
+      if (!(r.confident && r.numOK)){          // dubbio: leggo anche il nome in alto
+        text += '\n' + await readHeader(card, 0.6, false); if (!live()) return null;
+        payload = {...payload, words: wordsOf(text), codes: codesOf(text)};
+        r = await runIdentify(payload); if (!live()) return null;
+      }
+      return {card, text, nums, payload, r};
+    };
+    const refine = async st => {
+      setStatus('Rileggo la carta con altri filtri…', 0.8);
+      let {card, text, nums, payload, r} = st;
+      text += '\n' + await readHeader(card, 0.8, true); if (!live()) return null;
+      if (!r.numOK){
+        const more = await readNumbers(card, 'R', 0.86); if (!live()) return null;
+        const full = await pass(strip(card, 0, 1, 0, 1, 1300, null), 'Rileggo la carta intera…', 0.92, 0.06, '11');
+        text += '\n' + more.text + '\n' + full.text;
+        nums = nums.concat(more.nums, findNums(full.text));
+      }
+      payload = {...payload, nums, words: wordsOf(text), codes: codesOf(text)};
+      r = await runIdentify(payload); if (!live()) return null;
+      return {card, text, nums, payload, r};
+    };
+    window.__refine = refine;
+    // carta in piedi (caso normale, anche con la fotocamera guidata): nessun controllo del verso;
+    // solo se e' sdraiata nella foto serve capire da che parte girarla
+    const rot0 = box.w > box.h ? await pickRotation(bmp, box) : 0; if (!live()) return;
+    let st = await base(rot0, pre); if (!st) return;
+    const weak = x => !x.r.cards.length || (!x.r.confident && !x.r.numOK && x.r.cards[0].score < 1.2);
+    if (weak(st)){
+      st = await refine(st); if (!st) return;
+      if (weak(st)){
+        setStatus('Provo con la carta girata…', 0.5);
+        const alt = await base((rot0 + 180) % 360); if (!alt) return;
+        if (!weak(alt) || (alt.r.cards[0] && (!st.r.cards[0] || alt.r.cards[0].score > st.r.cards[0].score))) st = alt;
+      }
+    }
+    lastState = st;
+    render(st.r, st.payload);
+  } catch(e){
+    console.error(e);
+    setStatus('Non riesco a leggere la foto. Scrivi nome e numero e premi Cerca.');
+  }
+}
+
+/* ---------- fotocamera integrata ---------- */
+let camStream = null;
+const camOK = () => window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
+function camStop(){ liveRun++; if (camStream){ camStream.getTracks().forEach(t => t.stop()); camStream = null; } $('cam').classList.add('hidden'); }
+async function camOpen(){
+  try{
+    camStream = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: 'environment'}, width: {ideal: 3840}, height: {ideal: 2160}}});
+  } catch(e){
+    toast('Fotocamera non disponibile: uso quella del telefono', true); $('file').click(); return;
+  }
+  const v = $('cam-v'); v.srcObject = camStream; $('cam').classList.remove('hidden');
+  $('cam-hint').textContent = '';
+  liveLoop();
+  const tr = camStream.getVideoTracks()[0], caps = (tr.getCapabilities && tr.getCapabilities()) || {};
+  try { if (caps.focusMode && caps.focusMode.includes('continuous')) await tr.applyConstraints({advanced: [{focusMode: 'continuous'}]}); } catch(e){}
+  const torch = $('cam-t'); torch.style.visibility = caps.torch ? 'visible' : 'hidden'; torch.dataset.on = '';
+}
+/* lettura dal video: scatta da solo appena legge due volte lo stesso numero valido */
+const sleep = ms => new Promise(ok => setTimeout(ok, ms));
+let liveRun = 0;
+async function liveLoop(){
+  const id = ++liveRun, v = $('cam-v'), hist = [];
+  const hint = t => { if (id === liveRun) $('cam-hint').textContent = t; };
+  try { await getWorker(); } catch(e){ return; }
+  hint('Inquadra la carta: scatto da solo quando leggo il numero');
+  while (id === liveRun && camStream){
+    if (!v.videoWidth){ await sleep(200); continue; }
+    // la carta si cerca su una copia piccola, ma i numeri si leggono dal fotogramma a piena risoluzione
+    const F = document.createElement('canvas'); F.width = v.videoWidth; F.height = v.videoHeight;
+    F.getContext('2d').drawImage(v, 0, 0);
+    const k = Math.min(1, 1280 / F.width), c = document.createElement('canvas');
+    c.width = Math.round(F.width * k); c.height = Math.round(F.height * k);
+    c.getContext('2d').drawImage(F, 0, 0, c.width, c.height);
+    const box = detectCard(c);
+    if (!box || box.w * box.h < 0.18 * c.width * c.height){ hist.length = 0; hint('Avvicina la carta e riempila nella cornice gialla'); await sleep(250); continue; }
+    const boxF = {x: box.x / k, y: box.y / k, w: box.w / k, h: box.h / k};
+    const card = cardCanvas(F, boxF, box.w > box.h ? 270 : 0, 1800);   // nel video la carta e' guidata in piedi
+    const d = await pass(strip(card, 0.80, 1, 0, 0.6, 900, [41, 0.10]), '', 0, 0, '11');
+    if (id !== liveRun) return;
+    const good = findNums(d.text).find(n => Engine.plausible($('lang').value, n));
+    hist.push(good || null); if (hist.length > 3) hist.shift();
+    if (good && hist.length >= 2 && hist[hist.length - 2] === good){ liveLock(good); return; }
+    hint(good ? 'Tieni ferma…' : 'Cerco il numero… tieni la carta ferma e ben illuminata');
+  }
+}
+function liveLock(pair){
+  const v = $('cam-v'), c = document.createElement('canvas');
+  c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
+  c.toBlob(b => { camStop(); if (b) scan(new File([b], 'carta.jpg', {type: 'image/jpeg'}), pair); }, 'image/jpeg', 0.93);
+}
+$('cam-t').onclick = async () => {
+  const tr = camStream && camStream.getVideoTracks()[0]; if (!tr) return;
+  const on = $('cam-t').dataset.on !== '1';
+  try { await tr.applyConstraints({advanced: [{torch: on}]}); $('cam-t').dataset.on = on ? '1' : ''; } catch(e){}
+};
+$('cam-x').onclick = camStop;
+$('cam-go').onclick = () => {
+  const v = $('cam-v'); if (!v.videoWidth){ $('cam-hint').textContent = 'Un attimo, la fotocamera si sta avviando…'; return; }
+  const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v, 0, 0);
+  c.toBlob(b => { camStop(); if (b) scan(new File([b], 'carta.jpg', {type: 'image/jpeg'})); }, 'image/jpeg', 0.93);
+};
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && camStream) camStop(); });
+if (camOK()) $('file').style.pointerEvents = 'none';
+document.querySelector('label.shot').addEventListener('click', e => {
+  if (e.target === $('file')) return;
+  if (camOK()){ e.preventDefault(); camOpen(); }
+});
+$('gallery').addEventListener('change', e => { const f = e.target.files[0]; if (f) scan(f); e.target.value = ''; });
+if (!camOK()) document.querySelector('label.shot small').textContent = 'Si apre la fotocamera del telefono: tieni la carta dritta, intera, con il numero in basso a sinistra nitido.';
+
+$('file').addEventListener('change', e => { const f = e.target.files[0]; if (f) scan(f); e.target.value = ''; });
+
+/* ---------- ricerca ---------- */
+async function runIdentify(payload){
+  for (;;){
+    const r = await api('/api/identify', {...payload, lang: $('lang').value});
+    if (!r.loading) return r;
+    setStatus('Sto scaricando il database delle carte (solo la prima volta, circa un minuto)…', null);
+    await new Promise(ok => setTimeout(ok, 3000));
+  }
+}
+function render(r, payload){
+  const cards = r.cards || [];
+  if (r.guess && !payload.name){
+    $('f-name').value = r.guess.name; $('f-num').value = r.guess.num; $('f-tot').value = r.guess.tot || '';
+  }
+  bestHint = !r.confident && cards.length > 0;
+  showResults(cards);
+  $('deep').classList.toggle('hidden', !(lastState && !r.confident));
+  $('manual').classList.remove('hidden');
+  setStatus(cards.length ? (r.confident ? 'Trovata! Controlla che sia uguale alla tua.' : 'Tocca la carta uguale alla tua (confronta numero e immagine).') : 'Nessuna carta trovata. Controlla nome e numero, cambia lingua, oppure aggiungila a mano.');
+  if (r.confident) openSheet(cards[0]);
+}
+async function identify(payload){
+  setStatus('Cerco nella tua lista di carte…', 0.95);
+  try { render(await runIdentify(payload), payload); }
+  catch(e){ setStatus(e.message); }
+}
+function search(){
+  const name = $('f-name').value.trim(), num = $('f-num').value.trim(), tot = $('f-tot').value.trim();
+  if (!name && !num){ toast('Scrivi almeno nome o numero', true); return; }
+  identify({name, num, tot, nums: [], words: [], codes: []});
+}
+$('go').onclick = search;
+$('form').addEventListener('submit', e => { e.preventDefault(); search(); });
+$('form').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); search(); } });
+$('reset').onclick = () => {
+  lastState = null; scanId++; $('deep').classList.add('hidden');
+  ['f-name','f-num','f-tot','f-set'].forEach(i => $(i).value = ''); thumb = null; $('manual').classList.add('hidden'); clearTimeout(pollT);
+  $('prev').classList.add('hidden'); $('results-box').classList.add('hidden');
+  setStatus('Scatta una foto, oppure scrivi nome e numero qui sotto.');
+};
+$('deep').onclick = async () => {
+  if (!lastState) return;
+  const my = scanId; $('deep').disabled = true;
+  try {
+    const st = await window.__refine(lastState);
+    if (st && my === scanId){ lastState = st; render(st.r, st.payload); }
+  } catch(e){ setStatus('Non riesco a rileggere la foto.'); }
+  $('deep').disabled = false;
+};
+let results = [];
+function cardImg(src, alt){
+  if (!src) return '<div class="noimg">Senza immagine</div>';
+  if (src.startsWith('data:')) return `<img src="${esc(src)}" alt="${esc(alt)}">`;
+  return `<img loading="lazy" src="${esc(src)}/low.webp" alt="${esc(alt)}" onerror="this.onerror=null;this.src='${esc(src)}/low.png'">`;
+}
+function numLabel(c){ return (c.localId || '') + (c.setTotal ? '/' + c.setTotal : ''); }
+function showResults(cards){
+  results = cards;
+  $('results-box').classList.toggle('hidden', !cards.length);
+  const draw = () => { $('results').innerHTML = cards.map((c,i) => `<button class="c${bestHint && i === 0 ? ' first' : ''}" data-i="${i}" aria-pressed="false">${bestHint && i === 0 ? '<span class="pill best">★ Più probabile</span>' : ''}${pill(metaCache[c.id])}${cardImg(c.image, c.name)}<b>${esc(c.name)}</b><span>${esc(c.setName || c.setId || '')} · ${esc(numLabel(c))}</span></button>`).join(''); };
+  draw();
+  metaFor(cards.slice(0, 12), $('lang').value).then(() => { if (results === cards){ draw(); if (picked && !$('sheet').classList.contains('hidden')) showMeta(); } });
+}
+$('results').addEventListener('click', e => { const b = e.target.closest('.c'); if (b) openSheet(results[+b.dataset.i]); });
+
+
+/* ---------- carte giocate (staple) ---------- */
+const META_UI = {
+  staple:  {ic:'⭐', t:'STAPLE', pill:'⭐ Staple'},
+  played:  {ic:'✔️', t:'Giocata', pill:'✔ Giocata'},
+  niche:   {ic:'🔹', t:'Giocata di nicchia', pill:'Nicchia'},
+  none:    {ic:'➖', t:'Non vista nei mazzi dei tornei', pill:''},
+  rotated: {ic:'⛔', t:'Fuori Standard (ruotata)', pill:'Fuori Standard'}
+};
+const metaCache = {};
+function metaBadge(m){
+  if (m === undefined) return '<div class="meta wait"><span class="ic">⏳</span><span>Controllo se è una carta giocata…</span></div>';
+  if (m === null) return '<div class="meta none"><span class="ic">❔</span><span>Non riesco a verificare se è giocata (riprova tra poco)</span></div>';
+  const u = META_UI[m.level] || META_UI.none;
+  const sub = m.level === 'none' || m.level === 'rotated' ? '' : `<small>In ${m.decks} mazzi su ${metaInfo.decks || '?'} · ${m.pct}% dei mazzi dei tornei</small><div class="bar"><i style="width:${Math.min(100, Math.max(4, m.pct))}%"></i></div>`;
+  return `<div class="meta ${m.level}"><span class="ic">${u.ic}</span><span style="flex:1">${u.t}${m.level==='staple' ? ' — la giocano quasi tutti' : ''}${sub}</span></div>`;
+}
+function pill(m){
+  const u = m && META_UI[m.level];
+  return (u && u.pill) ? `<span class="pill ${m.level}">${u.pill}</span>` : '';
+}
+async function metaFor(cards, lang){
+  const need = cards.filter(c => c.id && !(c.id in metaCache));
+  if (!need.length) return;
+  const byLang = {};
+  need.forEach(c => (byLang[c.lang || lang] = byLang[c.lang || lang] || []).push(c));
+  for (const [lg, list] of Object.entries(byLang)){
+    for (let t = 0; t < 3; t++){
+      let r;
+      try { r = await api('/api/meta/lookup', {lang: lg, cards: list.map(c => ({id: c.id, name: c.name}))}); } catch(e){ break; }
+      Object.assign(metaCache, r.items);
+      if (r.ready){ list.forEach(c => { if (!(c.id in metaCache)) metaCache[c.id] = null; }); break; }
+      await new Promise(ok => setTimeout(ok, 2500));
+    }
+  }
+}
+let metaInfo = {};
+async function loadMetaInfo(){
+  try { metaInfo = await api('/api/meta/status'); } catch(e){ return; }
+  const m = metaInfo, el = $('metabox'); if (!el) return;
+  const src = (m.sources || []).map(x => `${esc(x.name)} (${x.decks})`).join(', ');
+  const when = m.origin === 'snapshot' ? 'dati di partenza (Mondiali 2026), primo aggiornamento online in arrivo' : `aggiornati ${m.ageDays} giorni fa`;
+  el.innerHTML = `<b>Carte giocate:</b> ${m.decks || 0} mazzi analizzati — ${when}.<br>Fonti: ${src || '—'}.<br>I dati del sito si aggiornano da soli ogni 14 giorni. ${m.running ? '<b>Aggiornamento in corso: ' + esc(m.msg) + '</b>' : (m.error ? 'Ultimo tentativo: ' + esc(m.error) + '. ' : '')}<button class="btn alt" id="meta-go" style="margin-left:6px" ${m.running ? 'disabled' : ''}>Aggiorna ora</button>`;
+  $('meta-go').onclick = async () => { await api('/api/meta/refresh', {}); toast('Dati ricaricati'); loadMetaInfo(); };
+  if (m.running) setTimeout(loadMetaInfo, 5000);
+}
+
+/* ---------- aggiunta a mano ---------- */
+$('manual').onclick = () => {
+  const name = $('f-name').value.trim();
+  if (!name){ toast('Scrivi il nome della carta nel campo Nome', true); $('f-name').focus(); return; }
+  const num = $('f-num').value.trim(), tot = $('f-tot').value.trim(), set = $('f-set').value.trim();
+  const slug = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  openSheet({id: 'custom-' + slug(set || 'x') + '-' + slug(name) + '-' + slug(num), name, localId: num, setName: set || 'Aggiunta a mano', setTotal: tot || null, image: thumb});
+};
+
+/* ---------- scheda aggiunta ---------- */
+function openSheet(c){
+  picked = c; variant = 'Normale';
+  $('s-img').innerHTML = cardImg(c.image, c.name).replace('/low.', '/high.').replace("/low.png", "/high.png");
+  $('s-photo').innerHTML = (thumb && !String(c.image || '').startsWith('data:')) ? `<small>La tua foto</small><br><img src="${thumb}" alt="La tua foto">` : '';
+  $('s-name').textContent = c.name;
+  $('s-set').textContent = [c.setName, numLabel(c), c.rarity].filter(Boolean).join(' · ');
+  showMeta();
+  if (!(c.id in metaCache)) metaFor([c], $('lang').value).then(() => { if (picked === c) showMeta(); });
+  $('variants').innerHTML = VARIANTS.map(v => `<button aria-pressed="${v===variant}" data-v="${esc(v)}">${esc(v)}</button>`).join('');
+  $('qty').value = 1;
+  updateOwned();
+  $('sheet').classList.remove('hidden'); $('scrim').classList.remove('hidden');
+  $('add').focus();
+}
+function showMeta(){ $('s-meta').innerHTML = metaBadge(metaCache[picked.id]); }
+function updateOwned(){
+  const have = coll.find(x => x.key === picked.id + '|' + variant);
+  $('owned').textContent = have ? `Ne hai già ${have.qty} (${variant}).` : '';
+}
+function closeSheet(){ $('sheet').classList.add('hidden'); $('scrim').classList.add('hidden'); }
+$('variants').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  variant = b.dataset.v;
+  [...$('variants').children].forEach(x => x.setAttribute('aria-pressed', x === b));
+  updateOwned();
+});
+const clampQty = v => Math.max(1, Math.min(9999, parseInt(v,10) || 1));
+$('minus').onclick = () => $('qty').value = clampQty($('qty').value) - 1 || 1;
+$('plus').onclick = () => $('qty').value = clampQty($('qty').value) + 1;
+$('cancel').onclick = closeSheet;
+$('scrim').onclick = closeSheet;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+$('add').onclick = async () => {
+  const c = picked, qty = clampQty($('qty').value);
+  $('add').disabled = true;
+  try{
+    await api('/api/collection/add', {cardId:c.id, name:c.name, setName:c.setName, setTotal:c.setTotal, localId:c.localId, image:c.image, lang:$('lang').value, variant, qty});
+    toast(`Aggiunta: ${qty} × ${c.name}`);
+    closeSheet(); await loadColl();
+    $('reset').click();
+    setStatus('Fatto! Fotografa la prossima carta.');
+  } catch(e){ toast(e.message, true); }
+  $('add').disabled = false;
+};
+
+/* ---------- collezione ---------- */
+async function loadColl(){
+  try { coll = (await api('/api/collection')).cards; } catch(e){ toast('Server non raggiungibile', true); }
+  $('badge').textContent = coll.length ? '(' + coll.reduce((a,c)=>a+c.qty,0) + ')' : '';
+  if (!$('v-coll').classList.contains('hidden')) renderColl();
+  metaFor(coll.map(c => ({id: c.cardId, name: c.name, lang: c.lang})), 'it').then(() => { if (!$('v-coll').classList.contains('hidden')) renderColl(); });
+}
+function renderColl(){
+  const q = $('filter').value.trim().toLowerCase();
+  const onlyP = $('only-played').checked;
+  const list = coll.filter(c => (!q || (c.name + ' ' + c.setName).toLowerCase().includes(q)) && (!onlyP || ['staple','played','niche'].includes((metaCache[c.cardId] || {}).level)));
+  $('st-u').textContent = coll.length;
+  $('st-t').textContent = coll.reduce((a,c)=>a+c.qty,0);
+  $('st-s').textContent = new Set(coll.map(c=>c.setName)).size;
+  $('coll-empty').classList.toggle('hidden', coll.length > 0);
+  $('coll').innerHTML = list.map(c => `<div class="c" data-k="${esc(c.key)}">${pill(metaCache[c.cardId])}${cardImg(c.image, c.name)}<b>${esc(c.name)}</b><span>${esc(c.setName)} · ${esc(numLabel(c))}</span>${c.variant !== 'Normale' ? `<span class="tag">${esc(c.variant)}</span>` : ''}<div class="q"><button data-d="-1" aria-label="Togli una">−</button><output>${c.qty}</output><button data-d="1" aria-label="Aggiungi una">+</button></div><button class="ed" data-e="1">Modifica / elimina</button></div>`).join('');
+}
+$('csv').onclick = async () => { try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([await Engine.csv()], {type: 'text/csv;charset=utf-8'})); a.download = 'collezione-pokemon.csv'; a.click(); } catch(e){ toast(e.message, true); } };
+$('filter').addEventListener('input', renderColl);
+$('only-played').addEventListener('change', renderColl);
+$('coll').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-d]'); if (!b) return;
+  const el = b.closest('.c'), c = coll.find(x => x.key === el.dataset.k); if (!c) return;
+  const qty = c.qty + (+b.dataset.d);
+  if (qty <= 0 && !el.dataset.confirm){
+    el.dataset.confirm = '1'; toast('Premi di nuovo − per togliere la carta dalla collezione', true);
+    setTimeout(()=>delete el.dataset.confirm, 3000); return;
+  }
+  try { await api('/api/collection/set', {key:c.key, qty}); await loadColl(); renderColl(); }
+  catch(err){ toast(err.message, true); }
+});
+
+
+/* ---------- modifica / eliminazione carta ---------- */
+let editing = null, evariant = 'Normale';
+const EVARS = () => [...new Set([...VARIANTS, editing ? editing.variant : 'Normale'])];
+function openEdit(c){
+  editing = c; evariant = c.variant;
+  $('e-img').innerHTML = cardImg(c.image, c.name);
+  $('e-name').textContent = c.name; $('e-set').textContent = c.setName + ' · ' + numLabel(c);
+  $('e-qty').value = c.qty; $('e-note').textContent = '';
+  drawEVars();
+  $('esheet').classList.remove('hidden'); $('scrim').classList.remove('hidden'); $('e-save').focus();
+}
+function drawEVars(){ $('e-variants').innerHTML = EVARS().map(v => `<button aria-pressed="${v===evariant}" data-v="${esc(v)}">${esc(v)}</button>`).join(''); }
+function closeEdit(){ editing = null; $('esheet').classList.add('hidden'); if ($('sheet').classList.contains('hidden')) $('scrim').classList.add('hidden'); }
+$('e-variants').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; evariant = b.dataset.v; drawEVars();
+  const other = coll.find(x => x.cardId === editing.cardId && x.variant === evariant && x.key !== editing.key);
+  $('e-note').textContent = other ? `Hai già ${other.qty} copie in "${evariant}": verranno sommate.` : '';
+});
+$('e-minus').onclick = () => $('e-qty').value = clampQty($('e-qty').value) - 1 || 1;
+$('e-plus').onclick = () => $('e-qty').value = clampQty($('e-qty').value) + 1;
+$('e-cancel').onclick = closeEdit;
+$('scrim').addEventListener('click', closeEdit);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeEdit(); });
+$('e-save').onclick = async () => {
+  if (!editing) return; $('e-save').disabled = true;
+  try { await api('/api/collection/update', {key: editing.key, variant: evariant, qty: clampQty($('e-qty').value)}); toast('Modifica salvata'); closeEdit(); await loadColl(); }
+  catch(e){ toast(e.message, true); }
+  $('e-save').disabled = false;
+};
+let delArm = 0;
+$('e-del').onclick = async () => {
+  if (!editing) return;
+  if (!delArm){ delArm = 1; $('e-del').textContent = 'Sicuro? Tocca ancora per eliminare'; setTimeout(() => { delArm = 0; $('e-del').textContent = 'Elimina carta'; }, 3500); return; }
+  delArm = 0; $('e-del').textContent = 'Elimina carta';
+  try { await api('/api/collection/delete', {key: editing.key}); toast('Carta eliminata'); closeEdit(); await loadColl(); }
+  catch(e){ toast(e.message, true); }
+};
+$('coll').addEventListener('click', e => {
+  const b = e.target.closest('button[data-e]'); if (!b) return;
+  const c = coll.find(x => x.key === b.closest('.c').dataset.k); if (c) openEdit(c);
+});
+
+/* ---------- accesso, utenti, recupero ---------- */
+const B = window.Backend;
+let me = null, booted = false;
+const authBox = html => { $('auth-box').innerHTML = html; $('auth').classList.remove('hidden'); const f = $('auth-box').querySelector('input'); if (f) f.focus(); };
+const authErr = m => { const e = $('a-err'); if (e) e.textContent = m || ''; };
+const demoNote = () => B.mode === 'local' ? '<p style="color:var(--red);font-weight:600">MODALITÀ DEMO: gli utenti sono salvati solo in questo browser e NON sono protetti. Per l\'uso vero collega Supabase (vedi DEPLOY.md).</p>' : '';
+async function busy(btn, fn){ btn.disabled = true; try { await fn(); } catch(e){ authErr(e.message); } btn.disabled = false; }
+
+function showLogin(msg){
+  authBox(`<h2>Accedi</h2><p>Scanner carte Pokémon</p>${demoNote()}
+    <form id="a-f"><label for="a-u">Nome utente</label><input id="a-u" autocomplete="username" autocapitalize="none" required>
+    <label for="a-p">Password</label><input id="a-p" type="password" autocomplete="current-password" required>
+    <div class="err" id="a-err" role="alert">${esc(msg || '')}</div><button class="btn" type="submit">Entra</button></form>
+    <button class="lnk" id="a-rec">Password dimenticata?</button>`);
+  $('a-f').onsubmit = ev => { ev.preventDefault(); busy(ev.submitter || $('a-f').querySelector('.btn'), async () => { me = await B.login($('a-u').value, $('a-p').value); await afterLogin(); }); };
+  $('a-rec').onclick = showRecover;
+}
+function showRecover(){
+  authBox(`<h2>Recupera password</h2><p>Inserisci il tuo nome utente e uno degli 8 codici di recupero che hai salvato (formato XXXX-XXXX). Ogni codice vale una volta sola. Se non li hai più, chiedi a un admin di reimpostare la password.</p>
+    <form id="a-f"><label for="a-u">Nome utente</label><input id="a-u" autocapitalize="none" required>
+    <label for="a-c">Codice di recupero</label><input id="a-c" autocapitalize="characters" placeholder="ABCD-EFGH" required>
+    <label for="a-p">Nuova password (min. 6 caratteri)</label><input id="a-p" type="password" autocomplete="new-password" required>
+    <div class="err" id="a-err" role="alert"></div><button class="btn" type="submit">Imposta nuova password</button></form>
+    <button class="lnk" id="a-back">Torna all'accesso</button>`);
+  $('a-back').onclick = () => showLogin();
+  $('a-f').onsubmit = ev => { ev.preventDefault(); busy($('a-f').querySelector('.btn'), async () => {
+    const r = await B.recover($('a-u').value, $('a-c').value, $('a-p').value);
+    if (r === 'ok') showLogin('Password cambiata: ora puoi accedere.');
+    else if (r === 'locked') authErr('Troppi tentativi sbagliati. Riprova tra 15 minuti.');
+    else authErr('Nome utente o codice non validi (o codice già usato).');
+  }); };
+}
+function showChangePw(forced){
+  authBox(`<h2>${forced ? 'Scegli una nuova password' : 'Cambia password'}</h2><p>${forced ? 'La password attuale è provvisoria: sceglierne una tua è obbligatorio.' : ''}</p>
+    <form id="a-f"><label for="a-p">Nuova password (min. 6 caratteri)</label><input id="a-p" type="password" autocomplete="new-password" required>
+    <label for="a-p2">Ripetila</label><input id="a-p2" type="password" autocomplete="new-password" required>
+    <div class="err" id="a-err" role="alert"></div><button class="btn" type="submit">Salva</button></form>
+    ${forced ? '' : '<button class="lnk" id="a-back">Annulla</button>'}`);
+  if (!forced) $('a-back').onclick = () => $('auth').classList.add('hidden');
+  $('a-f').onsubmit = ev => { ev.preventDefault(); busy($('a-f').querySelector('.btn'), async () => {
+    const p = $('a-p').value; if (p !== $('a-p2').value) throw new Error('Le due password non coincidono');
+    if (p.length < 6) throw new Error('La password deve avere almeno 6 caratteri');
+    if (forced && p === 'admin') throw new Error('Scegli una password diversa da quella provvisoria');
+    await B.changePassword(p); me = B.user;
+    if (forced && !me.hasCodes) showCodes(true); else { toast('Password cambiata'); await afterLogin(); }
+  }); };
+}
+async function showCodes(first){
+  authBox(`<h2>Codici di recupero</h2><p>Servono per riprendere l'account se dimentichi la password. <b>Salvali ora</b> (foto, gestore di password, carta): non verranno mostrati di nuovo. Ognuno vale una volta.</p><div class="err" id="a-err"></div><p id="a-wait">Genero i codici…</p>`);
+  try {
+    const codes = await B.makeCodes(); me = B.user;
+    authBox(`<h2>Codici di recupero</h2><p>Salvali ora: non verranno mostrati di nuovo. Ognuno vale una volta sola.</p>
+      <div class="codes">${codes.map(c => `<span>${esc(c)}</span>`).join('')}</div>
+      <button class="btn alt" id="a-copy" style="width:100%">Copia negli appunti</button>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:600;margin-top:14px"><input type="checkbox" id="a-ok" style="width:22px;min-height:22px"> Li ho salvati</label>
+      <button class="btn" id="a-go" disabled>Continua</button>`);
+    $('a-copy').onclick = async () => { try { await navigator.clipboard.writeText(codes.join('\n')); toast('Codici copiati'); } catch(e){ toast('Copia non riuscita: selezionali a mano', true); } };
+    $('a-ok').onchange = () => $('a-go').disabled = !$('a-ok').checked;
+    $('a-go').onclick = () => afterLogin();
+  } catch(e){ authBox(`<h2>Codici di recupero</h2><div class="err" id="a-err">${esc(e.message)}</div><button class="btn" id="a-go">Continua senza</button>`); $('a-go').onclick = () => afterLogin(); }
+}
+async function afterLogin(){
+  if (me.mustChange){ showChangePw(true); return; }
+  if (!me.hasCodes && !afterLogin.skipCodes){ afterLogin.skipCodes = true; showCodes(); return; }
+  $('auth').classList.add('hidden');
+  $('me').classList.remove('hidden'); $('me-n').textContent = me.username; $('me-r').textContent = me.role === 'admin' ? 'admin' : 'utente';
+  $('t-users').classList.toggle('hidden', me.role !== 'admin');
+  if (B.mode === 'local' && !$('demo-bar')){ const d = document.createElement('div'); d.id = 'demo-bar'; d.className = 'demo'; d.textContent = 'MODALITÀ DEMO: utenti e carte restano solo in questo browser e non sono protetti'; document.querySelector('header').appendChild(d); }
+  tab('scan');
+  if (!booted){ booted = true; loadMetaInfo(); watchStatus(); }
+  await loadColl();
+}
+async function logout(){ try { await B.logout(); } catch(e){} me = null; afterLogin.skipCodes = false; coll = []; $('coll').innerHTML = ''; $('badge').textContent = ''; $('menu').classList.add('hidden'); $('me').classList.add('hidden'); $('t-users').classList.add('hidden'); closeSheet(); closeEdit(); showLogin(); }
+$('me').onclick = () => { const o = $('menu').classList.toggle('hidden'); $('me').setAttribute('aria-expanded', !o); };
+document.addEventListener('click', e => { if (!e.target.closest('#menu') && !e.target.closest('#me')) $('menu').classList.add('hidden'); });
+$('m-out').onclick = logout;
+$('m-pw').onclick = () => { $('menu').classList.add('hidden'); showChangePw(false); };
+$('m-codes').onclick = () => { $('menu').classList.add('hidden'); if (confirm('I vecchi codici smetteranno di funzionare. Generare nuovi codici?')) showCodes(); };
+
+/* ---------- gestione utenti (admin) ---------- */
+let users = [];
+async function renderUsers(){
+  try { users = await B.listUsers(); } catch(e){ toast(e.message, true); return; }
+  $('ulist').innerHTML = users.map(u => `<div class="u" data-id="${esc(u.id)}"><b>${esc(u.username)}${me && u.id === me.id ? ' (tu)' : ''}${u.mustChange ? ' <span class="tag">deve cambiare password</span>' : ''}</b>
+    <select data-act="role" aria-label="Ruolo di ${esc(u.username)}"><option value="user"${u.role==='user'?' selected':''}>Utente</option><option value="admin"${u.role==='admin'?' selected':''}>Admin</option></select>
+    <button data-act="reset">Reimposta password</button>${me && u.id === me.id ? '' : '<button class="del" data-act="del">Elimina</button>'}</div>`).join('');
+}
+$('nu-form').onsubmit = async ev => {
+  ev.preventDefault();
+  try { await B.createUser($('nu-n').value, $('nu-p').value, $('nu-r').value); toast('Utente creato'); $('nu-form').reset(); await renderUsers(); }
+  catch(e){ toast(e.message, true); }
+};
+$('ulist').addEventListener('change', async e => {
+  const s = e.target.closest('select[data-act=role]'); if (!s) return;
+  try { await B.setRole(s.closest('.u').dataset.id, s.value); toast('Ruolo aggiornato'); me = B.user || me; }
+  catch(err){ toast(err.message, true); }
+  renderUsers();
+});
+$('ulist').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const id = b.closest('.u').dataset.id, u = users.find(x => x.id === id); if (!u) return;
+  try {
+    if (b.dataset.act === 'reset'){
+      const p = prompt(`Nuova password provvisoria per "${u.username}" (min. 6 caratteri). Al prossimo accesso dovrà cambiarla.`); if (!p) return;
+      await B.resetPassword(id, p); toast('Password reimpostata'); renderUsers();
+    } else if (b.dataset.act === 'del'){
+      if (!confirm(`Eliminare "${u.username}" e tutta la sua collezione? Non si può annullare.`)) return;
+      await B.deleteUser(id); toast('Utente eliminato'); renderUsers();
+    }
+  } catch(err){ toast(err.message, true); }
+});
+
+/* ---------- avvio ---------- */
+(async () => {
+  try { me = await B.init(); } catch(e){ me = null; }
+  if (me) await afterLogin(); else showLogin();
+})();
+}
+</script>
+</body>
+</html>
