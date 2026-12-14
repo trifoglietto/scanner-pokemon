@@ -63,6 +63,9 @@ class Cloud {
     this.setSession(await this.req('/auth/v1/token?grant_type=password', {method: 'POST', auth: false, body: {email: emailOf(u), password: p}}));
     return this.loadProfile();
   }
+  async signupOpen(){ try { return (await this.rpc('signup_status', {}, false)) === true; } catch(e){ return false; } }
+  async setSignup(open){ await this.rpc('admin_set_signup', {p_open: !!open}); }
+  async register(u, p){ await this.rpc('register_user', {p_username: cleanName(u), p_password: p}, false); return this.login(u, p); }
   async logout(){ try { await this.req('/auth/v1/logout', {method: 'POST'}); } catch(e){} this.sess = null; this.user = null; this.save(); }
   rpc(name, args, auth){ return this.req('/rest/v1/rpc/' + name, {method: 'POST', body: args || {}, auth}); }
   async changePassword(pw){ await this.rpc('change_my_password', {p_new: pw}); await this.loadProfile(); }
@@ -153,6 +156,17 @@ class Local {
     const u = this.users().find(x => x.username === name);
     if (!u || stretch(pw || '', u.salt) !== u.hash) throw new Error('Nome utente o password non corretti');
     lsSet('demo-session', u.id); this.user = this.pub(u); return this.user;
+  }
+  async signupOpen(){ return lsGet('demo-signup', true) !== false; }
+  async setSignup(open){ this.admin(); lsSet('demo-signup', !!open); }
+  async register(name, pw){
+    this.seed(); name = cleanName(name);
+    if (!(await this.signupOpen())) throw new Error('Le registrazioni sono chiuse: chiedi a un admin di creare il tuo utente');
+    if (!USER_RE.test(name)) throw new Error(MSG.badName);
+    if (String(pw || '').length < 6) throw new Error(MSG.shortPw);
+    const us = this.users(); if (us.some(u => u.username === name)) throw new Error('Nome utente già esistente');
+    const salt = hex(rnd(8)); const u = {id: uuid(), username: name, role: 'user', salt, hash: stretch(pw, salt), mustChange: false, codes: [], created: new Date().toISOString()};
+    us.push(u); this.saveUsers(us); lsSet('demo-session', u.id); this.user = this.pub(u); return this.user;
   }
   async logout(){ lsDel('demo-session'); this.user = null; }
   me(){ const us = this.users(), i = us.findIndex(x => x.id === (this.user || {}).id); if (i < 0) throw new Error('Non hai effettuato l\'accesso'); return [us, i]; }

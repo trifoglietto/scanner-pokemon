@@ -239,6 +239,7 @@ header #me small{background:var(--sun);color:#14213d;border-radius:6px;padding:0
 <section id="v-users" class="hidden">
   <h2 style="margin:0 0 4px">Utenti</h2>
   <p style="color:var(--mute);margin:0 0 8px">Solo gli admin vedono questa pagina. Ogni utente ha la sua collezione, gli altri non la vedono.</p>
+  <label class="chk" style="display:flex;gap:10px;align-items:center;margin:8px 0 12px;font-weight:600"><input type="checkbox" id="signup-open" style="width:22px;height:22px"> Registrazione aperta a tutti (chi si registra diventa sempre "utente")</label>
   <div class="panel"><b>Nuovo utente</b>
     <form class="newu" id="nu-form" autocomplete="off">
       <input id="nu-n" placeholder="nome utente" aria-label="Nome utente" autocapitalize="none" required>
@@ -931,9 +932,24 @@ function showLogin(msg){
     <form id="a-f"><label for="a-u">Nome utente</label><input id="a-u" autocomplete="username" autocapitalize="none" required>
     <label for="a-p">Password</label><input id="a-p" type="password" autocomplete="current-password" required>
     <div class="err" id="a-err" role="alert">${esc(msg || '')}</div><button class="btn" type="submit">Entra</button></form>
-    <button class="lnk" id="a-rec">Password dimenticata?</button>`);
+    <button class="lnk" id="a-rec">Password dimenticata?</button><button class="lnk hidden" id="a-reg">Non hai un account? Registrati</button>`);
+  B.signupOpen().then(o => { const r = $('a-reg'); if (o && r) r.classList.remove('hidden'); });
+  $('a-reg').onclick = showRegister;
   $('a-f').onsubmit = ev => { ev.preventDefault(); busy(ev.submitter || $('a-f').querySelector('.btn'), async () => { me = await B.login($('a-u').value, $('a-p').value); await afterLogin(); }); };
   $('a-rec').onclick = showRecover;
+}
+function showRegister(){
+  authBox(`<h2>Crea il tuo account</h2><p>Scegli un nome utente e una password. Poi riceverai i codici di recupero da salvare.</p>${demoNote()}
+    <form id="a-f"><label for="a-u">Nome utente (minuscole, numeri, . _ -)</label><input id="a-u" autocomplete="username" autocapitalize="none" required>
+    <label for="a-p">Password (min. 6 caratteri)</label><input id="a-p" type="password" autocomplete="new-password" required>
+    <label for="a-p2">Ripeti la password</label><input id="a-p2" type="password" autocomplete="new-password" required>
+    <div class="err" id="a-err" role="alert"></div><button class="btn" type="submit">Registrati</button></form>
+    <button class="lnk" id="a-back">Ho già un account</button>`);
+  $('a-back').onclick = () => showLogin();
+  $('a-f').onsubmit = ev => { ev.preventDefault(); busy($('a-f').querySelector('.btn'), async () => {
+    const p = $('a-p').value; if (p !== $('a-p2').value) throw new Error('Le due password non coincidono');
+    me = await B.register($('a-u').value, p); afterLogin.skipCodes = false; await afterLogin();
+  }); };
 }
 function showRecover(){
   authBox(`<h2>Recupera password</h2><p>Inserisci il tuo nome utente e uno degli 8 codici di recupero che hai salvato (formato XXXX-XXXX). Ogni codice vale una volta sola. Se non li hai più, chiedi a un admin di reimpostare la password.</p>
@@ -1000,11 +1016,13 @@ $('m-codes').onclick = () => { $('menu').classList.add('hidden'); if (confirm('I
 /* ---------- gestione utenti (admin) ---------- */
 let users = [];
 async function renderUsers(){
+  B.signupOpen().then(o => { $('signup-open').checked = o; });
   try { users = await B.listUsers(); } catch(e){ toast(e.message, true); return; }
   $('ulist').innerHTML = users.map(u => `<div class="u" data-id="${esc(u.id)}"><b>${esc(u.username)}${me && u.id === me.id ? ' (tu)' : ''}${u.mustChange ? ' <span class="tag">deve cambiare password</span>' : ''}</b>
     <select data-act="role" aria-label="Ruolo di ${esc(u.username)}"><option value="user"${u.role==='user'?' selected':''}>Utente</option><option value="admin"${u.role==='admin'?' selected':''}>Admin</option></select>
     <button data-act="reset">Reimposta password</button>${me && u.id === me.id ? '' : '<button class="del" data-act="del">Elimina</button>'}</div>`).join('');
 }
+$('signup-open').onchange = async e => { try { await B.setSignup(e.target.checked); toast(e.target.checked ? 'Registrazione aperta' : 'Registrazione chiusa'); } catch(err){ toast(err.message, true); e.target.checked = !e.target.checked; } };
 $('nu-form').onsubmit = async ev => {
   ev.preventDefault();
   try { await B.createUser($('nu-n').value, $('nu-p').value, $('nu-r').value); toast('Utente creato'); $('nu-form').reset(); await renderUsers(); }
