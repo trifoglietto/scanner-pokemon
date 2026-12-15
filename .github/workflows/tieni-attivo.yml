@@ -1,0 +1,13 @@
+# Fa una richiesta al database due volte a settimana, cosi Supabase (piano gratuito)
+# non mette in pausa il progetto per inattivita.
+name: Tieni attivo Supabase
+on:
+  schedule:
+    - cron: '17 6 * * 1,4'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fsS "https://mkiqmfwxjltafexxowir.supabase.co/rest/v1/profiles?select=id&limit=1" -H "apikey: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1raXFtZnd4amx0YWZleHhvd2lyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyODY0MDksImV4cCI6MjExMjg2MjQwOX0.C4oY1zfZ4O3BVdJey2mnXi6gEhJ3uiR0NjjeVnVPa60" -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1raXFtZnd4amx0YWZleHhvd2lyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyODY0MDksImV4cCI6MjExMjg2MjQwOX0.C4oY1zfZ4O3BVdJey2mnXi6gEhJ3uiR0NjjeVnVPa60"
