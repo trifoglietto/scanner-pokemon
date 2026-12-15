@@ -33,7 +33,7 @@ nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
 </style>
 <header>
   <div class="wrap">
-    <h1><span class="dot"></span>Scanner carte</h1>
+    <h1><span class="dot"></span><span class="ttl">Scanner carte</span></h1>
     <label class="hidden" for="lang">Lingua carte</label>
     <select id="lang" title="Lingua delle carte">
       <option value="it">Carte in italiano</option>
@@ -61,7 +61,11 @@ main{padding-block:18px 60px}
 .shot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:180px;border-radius:20px;background:var(--navy);color:#fff;text-align:center;padding:24px;cursor:pointer;position:relative;overflow:hidden}
 .shot b{font-size:24px;font-weight:800}
 .shot small{color:#c9d3ea;max-width:34ch}
-.shot .lens{width:64px;height:64px;border-radius:50%;background:var(--sun);display:grid;place-items:center}
+.shot .lens{width:92px;height:92px;border-radius:50%;background:var(--sun);display:grid;place-items:center;box-shadow:0 0 0 6px #ffcb0044,0 6px 18px #0006;animation:pulse 2s ease-out infinite}
+.shot .lens svg{width:46px;height:46px}
+.shot .tap{font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--sun)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #ffcb05aa,0 6px 18px #0006}70%{box-shadow:0 0 0 22px #ffcb0000,0 6px 18px #0006}100%{box-shadow:0 0 0 0 #ffcb0000,0 6px 18px #0006}}
+@media (prefers-reduced-motion:reduce){.shot .lens{animation:none}}
 .shot input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .row{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
 @media(max-width:560px){.row{grid-template-columns:minmax(0,110px) minmax(0,1fr)}}
@@ -91,8 +95,9 @@ h2{font-size:20px;margin:24px 0 10px}
 <section id="v-scan">
   <p class="banner hidden" id="banner" role="status"></p>
   <label class="shot">
-    <span class="lens"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#14213d" stroke-width="2.2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
-    <b>Apri la fotocamera</b>
+    <span class="lens"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#14213d" stroke-width="2.2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+    <span class="tap">▲ Tocca la fotocamera gialla</span>
+    <b>Per scansionare una carta</b>
     <small>Si apre la fotocamera con la guida per inquadrarla bene.</small>
     <input id="file" type="file" accept="image/*" capture="environment">
   </label>
@@ -163,6 +168,15 @@ h2{font-size:20px;margin:24px 0 10px}
 .toast.err{background:var(--red)}
 </style>
 <style>
+@media(max-width:520px){
+header .wrap{gap:8px;padding-block:8px}
+header .ttl{display:none}
+header h1{flex:0 0 auto}
+header select{flex:1 1 0;min-width:0;max-width:none;font-size:15px}
+header #me{flex:0 1 auto;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;padding:8px 10px}
+nav button{min-height:40px}
+.demo{font-size:12px;padding:4px 10px}
+}
 header #me{background:#22325a;border:0;border-radius:10px;padding:8px 12px;color:#fff;min-height:44px;font-weight:600}
 header #me small{background:var(--sun);color:#14213d;border-radius:6px;padding:0 6px;font-weight:800;margin-left:4px}
 #menu{position:absolute;right:12px;top:58px;z-index:9;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0006;display:flex;flex-direction:column;min-width:220px;overflow:hidden}
@@ -353,7 +367,6 @@ async function watchStatus(){
     const s = await api('/api/status?lang=' + $('lang').value);
     vendorOK = s.vendor;
     const st = s.index.state, msgs = [];
-    if (!s.vendor) msgs.push(/^Errore/.test(s.vendorMsg) ? 'Lettore locale non scaricato: uso internet (più lento la prima volta).' : 'Sto scaricando il lettore di testo (solo la prima volta)…');
     if (st === 'loading' || st === 'idle') msgs.push('Sto scaricando il database delle carte (solo la prima volta, circa un minuto)…');
     if (st === 'error') msgs.push('Database carte non raggiungibile: controlla la connessione e ricarica la pagina.');
     banner(msgs.join(' '));
@@ -673,7 +686,7 @@ document.querySelector('label.shot').addEventListener('click', e => {
   if (camOK()){ e.preventDefault(); camOpen(); }
 });
 $('gallery').addEventListener('change', e => { const f = e.target.files[0]; if (f) scan(f); e.target.value = ''; });
-if (!camOK()) document.querySelector('label.shot small').textContent = 'Si apre la fotocamera del telefono: tieni la carta dritta, intera, con il numero in basso a sinistra nitido.';
+if (!camOK()) document.querySelector('label.shot small').textContent = 'Tocca la fotocamera gialla: si apre quella del telefono. Tieni la carta dritta, intera, con il numero in basso a sinistra nitido.';
 
 $('file').addEventListener('change', e => { const f = e.target.files[0]; if (f) scan(f); e.target.value = ''; });
 
